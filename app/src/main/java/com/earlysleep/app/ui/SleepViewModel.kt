@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.earlysleep.app.alarm.SleepAlarmScheduler
 import com.earlysleep.app.data.SleepPrefs
+import com.earlysleep.app.service.SleepGuardService
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -21,6 +22,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = true
     )
 
+    val guardEnabled = prefs.guardEnabled.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = true
+    )
+
     val checkInDates = prefs.checkInDates.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -28,10 +35,12 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     init {
-        // 每次启动时校正一次闹钟，防止被系统清理后不再提醒。
         viewModelScope.launch {
             if (prefs.remindersEnabled.first()) {
                 SleepAlarmScheduler.scheduleDaily(getApplication())
+            }
+            if (prefs.guardEnabled.first()) {
+                SleepGuardService.start(getApplication())
             }
         }
     }
@@ -45,6 +54,21 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
                 SleepAlarmScheduler.cancel(getApplication())
             }
         }
+    }
+
+    fun setGuardEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            prefs.setGuardEnabled(enabled)
+            if (enabled) {
+                SleepGuardService.start(getApplication())
+            } else {
+                SleepGuardService.stop(getApplication())
+            }
+        }
+    }
+
+    fun testReminder() {
+        SleepAlarmScheduler.scheduleTest(getApplication())
     }
 
     fun checkInTonight() {

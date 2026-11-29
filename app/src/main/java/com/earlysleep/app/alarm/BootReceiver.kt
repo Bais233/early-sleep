@@ -4,13 +4,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.earlysleep.app.data.SleepPrefs
+import com.earlysleep.app.service.SleepGuardService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 开机、修改时间、修改时区、应用更新后恢复每日提醒。
+ * 开机、修改时间、修改时区、应用更新后恢复每日提醒与后台守护。
  */
 class BootReceiver : BroadcastReceiver() {
 
@@ -19,8 +20,12 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (SleepPrefs(appContext).remindersEnabled.first()) {
+                val prefs = SleepPrefs(appContext)
+                if (prefs.remindersEnabled.first()) {
                     SleepAlarmScheduler.scheduleDaily(appContext)
+                }
+                if (prefs.guardEnabled.first()) {
+                    SleepGuardService.start(appContext)
                 }
             } finally {
                 pendingResult.finish()

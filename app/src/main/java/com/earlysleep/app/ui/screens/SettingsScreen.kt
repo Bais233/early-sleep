@@ -7,7 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,11 +28,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,14 +64,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.earlysleep.app.BuildConfig
 import com.earlysleep.app.alarm.SleepAlarmScheduler
+import com.earlysleep.app.notifications.SleepNotifications
 import com.earlysleep.app.ui.components.SleepCard
 import java.time.LocalDate
 
 @Composable
 fun SettingsScreen(
     remindersEnabled: Boolean,
+    guardEnabled: Boolean,
     checkInCount: Int,
     onToggleReminder: (Boolean) -> Unit,
+    onToggleGuard: (Boolean) -> Unit,
+    onTestReminder: () -> Unit,
     onClearCheckIns: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
@@ -77,6 +86,10 @@ fun SettingsScreen(
 
     val notificationsGranted = remember(refresh) { hasNotificationPermission(context) }
     val exactAlarmGranted = remember(refresh) { canScheduleExactAlarms(context) }
+    val ignoringBatteryOptimizations = remember(refresh) {
+        val powerManager = context.getSystemService(PowerManager::class.java)
+        powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }
     var showClearDialog by remember { mutableStateOf(false) }
 
     val nextTrigger = SleepAlarmScheduler.nextTrigger()
@@ -120,6 +133,23 @@ fun SettingsScreen(
             HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
 
             SettingRow(
+                icon = Icons.Rounded.PlayArrow,
+                title = "测试提醒",
+                subtitle = "5 秒后触发全屏 + 响铃 + 振动"
+            ) {
+                TextButton(
+                    onClick = {
+                        onTestReminder()
+                        Toast.makeText(context, "5 秒后触发测试提醒", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text(text = "测试", fontSize = 12.sp, color = scheme.primary)
+                }
+            }
+
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
+
+            SettingRow(
                 icon = Icons.Rounded.Notifications,
                 title = "通知权限",
                 subtitle = if (notificationsGranted) "已开启，可收到入睡提醒" else "未开启，到点收不到提醒"
@@ -151,6 +181,71 @@ fun SettingsScreen(
                 }
             }
         }
+
+        Spacer(Modifier.height(18.dp))
+
+        SectionLabel("后台")
+        SleepCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            SettingRow(
+                icon = Icons.Rounded.Shield,
+                title = "常驻后台守护",
+                subtitle = if (guardEnabled) "已开启，降低被系统清理的概率" else "已关闭，可能被系统清理"
+            ) {
+                Switch(
+                    checked = guardEnabled,
+                    onCheckedChange = onToggleGuard,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = scheme.onSecondary,
+                        checkedTrackColor = scheme.secondary,
+                        uncheckedThumbColor = scheme.onSurfaceVariant,
+                        uncheckedTrackColor = scheme.surfaceVariant,
+                        uncheckedBorderColor = scheme.outline
+                    )
+                )
+            }
+
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
+
+            SettingRow(
+                icon = Icons.Rounded.BatterySaver,
+                title = "电池优化白名单",
+                subtitle = if (ignoringBatteryOptimizations) {
+                    "已允许后台运行"
+                } else {
+                    "未加入，系统可能限制后台"
+                }
+            ) {
+                if (ignoringBatteryOptimizations) {
+                    StatusPill("已加入", scheme.secondary)
+                } else {
+                    TextButton(onClick = { openBatteryOptimizationSettings(context) }) {
+                        Text(text = "去设置", fontSize = 12.sp, color = scheme.tertiary)
+                    }
+                }
+            }
+
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.25f))
+
+            SettingRow(
+                icon = Icons.Rounded.Info,
+                title = "自启动 / 后台运行",
+                subtitle = "小米、华为、OPPO、vivo 需手动允许"
+            ) {
+                TextButton(onClick = { openAppDetails(context) }) {
+                    Text(text = "打开", fontSize = 12.sp, color = scheme.primary)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            text = "如仍收不到提醒，请关闭系统「超级省电」，并在电池设置中允许早点睡后台运行。",
+            modifier = Modifier.padding(start = 4.dp),
+            fontSize = 12.sp,
+            color = scheme.onSurfaceVariant,
+            lineHeight = 18.sp
+        )
 
         Spacer(Modifier.height(18.dp))
 
@@ -308,13 +403,8 @@ private fun StatusPill(text: String, color: Color) {
     }
 }
 
-private fun hasNotificationPermission(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-    return ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.POST_NOTIFICATIONS
-    ) == PackageManager.PERMISSION_GRANTED
-}
+private fun hasNotificationPermission(context: Context): Boolean =
+    SleepNotifications.areNotificationsAvailable(context)
 
 private fun canScheduleExactAlarms(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
@@ -345,4 +435,17 @@ private fun openExactAlarmSettings(context: Context) {
     )
     runCatching { context.startActivity(intent) }
         .onFailure { openAppDetails(context) }
+}
+
+private fun openBatteryOptimizationSettings(context: Context) {
+    val request = Intent(
+        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+        Uri.parse("package:${context.packageName}")
+    )
+    runCatching { context.startActivity(request) }
+        .onFailure {
+            runCatching {
+                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }.onFailure { openAppDetails(context) }
+        }
 }

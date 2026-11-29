@@ -7,6 +7,6 @@ class EarlySleepApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        SleepNotifications.createChannel(this)
+        SleepNotifications.createChannels(this)
     }
 }

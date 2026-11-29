@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.earlysleep.app.MainActivity
 import java.time.ZonedDateTime
 
 object SleepAlarmScheduler {
@@ -14,26 +15,53 @@ object SleepAlarmScheduler {
 
     private const val DAILY_REQUEST_CODE = 2300
     private const val SNOOZE_REQUEST_CODE = 2301
+    private const val TEST_REQUEST_CODE = 2302
+    private const val SHOW_REQUEST_CODE = 2310
 
+    /**
+     * 使用 setAlarmClock：系统最高优先级闹钟，会显示闹钟图标，并豁免 Doze / 应用待机。
+     * Android 12+ 没有精确闹钟权限时降级为非精确闹钟。
+     */
     fun scheduleDaily(context: Context) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val pendingIntent = dailyPendingIntent(context)
-        setAlarm(alarmManager, nextTrigger().toInstant().toEpochMilli(), pendingIntent)
+        scheduleAlarmClock(
+            context = context,
+            triggerAtMillis = nextTrigger().toInstant().toEpochMilli(),
+            operation = dailyPendingIntent(context)
+        )
     }
 
     fun scheduleSnooze(context: Context, delayMinutes: Long = 10L) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        setAlarm(
-            alarmManager = alarmManager,
+        scheduleAlarmClock(
+            context = context,
             triggerAtMillis = System.currentTimeMillis() + delayMinutes * 60_000L,
-            pendingIntent = snoozePendingIntent(context)
+            operation = snoozePendingIntent(context)
         )
+    }
+
+    /** 用于「测试提醒」，5 秒后触发，不改变每日 23:00 的闹钟。 */
+    fun scheduleTest(context: Context, delaySeconds: Long = 5L) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        val triggerAt = System.currentTimeMillis() + delaySeconds * 1_000L
+        if (canScheduleExact(alarmManager)) {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                testPendingIntent(context)
+            )
+        } else {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                testPendingIntent(context)
+            )
+        }
     }
 
     fun cancel(context: Context) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         alarmManager.cancel(dailyPendingIntent(context))
         alarmManager.cancel(snoozePendingIntent(context))
+        alarmManager.cancel(testPendingIntent(context))
     }
 
     /**
@@ -50,24 +78,39 @@ object SleepAlarmScheduler {
         return target
     }
 
-    private fun setAlarm(alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
-        val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-            alarmManager.canScheduleExactAlarms()
-        if (canExact) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
-        } else {
-            // 没有精确闹钟权限时降级为非精确闹钟，避免提醒完全丢失。
+    private fun scheduleAlarmClock(context: Context, triggerAtMillis: Long, operation: PendingIntent) {
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        if (!canScheduleExact(alarmManager)) {
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAtMillis,
-                pendingIntent
+                operation
+            )
+            return
+        }
+        val showIntent = PendingIntent.getActivity(
+            context,
+            SHOW_REQUEST_CODE,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            alarmManager.setAlarmClock(
+                AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                operation
+            )
+        } catch (e: SecurityException) {
+            // 部分系统在没有精确闹钟权限时会抛异常，降级避免提醒完全丢失。
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                operation
             )
         }
     }
+
+    private fun canScheduleExact(alarmManager: AlarmManager): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
     private fun dailyPendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
@@ -84,6 +127,15 @@ object SleepAlarmScheduler {
             SNOOZE_REQUEST_CODE,
             Intent(context, SleepReminderReceiver::class.java)
                 .setAction(SleepReminderReceiver.ACTION_SNOOZE_FIRED),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+    private fun testPendingIntent(context: Context): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            TEST_REQUEST_CODE,
+            Intent(context, SleepReminderReceiver::class.java)
+                .setAction(SleepReminderReceiver.ACTION_TEST),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 }

@@ -21,6 +21,10 @@ class SleepPrefs(context: Context) {
         prefs[KEY_REMINDER_ENABLED] ?: true
     }
 
+    val guardEnabled: Flow<Boolean> = dataStore.data.map { prefs ->
+        prefs[KEY_GUARD_ENABLED] ?: true
+    }
+
     val checkInDates: Flow<Set<LocalDate>> = dataStore.data.map { prefs ->
         prefs[KEY_CHECK_INS].orEmpty()
             .mapNotNull { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
@@ -29,6 +33,10 @@ class SleepPrefs(context: Context) {
 
     suspend fun setRemindersEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_REMINDER_ENABLED] = enabled }
+    }
+
+    suspend fun setGuardEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[KEY_GUARD_ENABLED] = enabled }
     }
 
     suspend fun checkIn(date: LocalDate = LocalDate.now()) {
@@ -45,6 +53,7 @@ class SleepPrefs(context: Context) {
 
     private companion object {
         val KEY_REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val KEY_GUARD_ENABLED = booleanPreferencesKey("guard_enabled")
         val KEY_CHECK_INS = stringSetPreferencesKey("check_in_dates")
     }
 }

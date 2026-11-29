@@ -58,6 +58,7 @@ enum class AppDestination(
 fun EarlySleepRoot(viewModel: SleepViewModel) {
     val context = LocalContext.current
     val remindersEnabled by viewModel.remindersEnabled.collectAsStateWithLifecycle()
+    val guardEnabled by viewModel.guardEnabled.collectAsStateWithLifecycle()
     val checkIns by viewModel.checkInDates.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
 
@@ -145,8 +146,11 @@ fun EarlySleepRoot(viewModel: SleepViewModel) {
                 composable(AppDestination.Settings.route) {
                     SettingsScreen(
                         remindersEnabled = remindersEnabled,
+                        guardEnabled = guardEnabled,
                         checkInCount = checkIns.size,
                         onToggleReminder = viewModel::setRemindersEnabled,
+                        onToggleGuard = viewModel::setGuardEnabled,
+                        onTestReminder = viewModel::testReminder,
                         onClearCheckIns = viewModel::clearCheckIns,
                         onOpenAbout = { navController.navigate(ABOUT_ROUTE) }
                     )

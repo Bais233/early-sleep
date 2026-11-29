@@ -13,6 +13,8 @@ val keystoreProperties = Properties().apply {
         keystorePropertiesFile.inputStream().use { load(it) }
     }
 }
+// 固定 debug 签名，保证后续 debug 安装包可以覆盖升级（文件不入库）。
+val debugKeystoreFile = rootProject.file("keystore/earlysleep-debug.jks")
 
 android {
     namespace = "com.earlysleep.app"
@@ -22,11 +24,19 @@ android {
         applicationId = "com.earlysleep.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     signingConfigs {
+        if (debugKeystoreFile.exists()) {
+            create("persistentDebug") {
+                storeFile = debugKeystoreFile
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keystorePropertiesFile.exists()) {
             create("release") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
@@ -38,6 +48,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (debugKeystoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("persistentDebug")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
