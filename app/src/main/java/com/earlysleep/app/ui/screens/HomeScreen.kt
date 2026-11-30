@@ -1,6 +1,5 @@
 package com.earlysleep.app.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,14 +20,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.TipsAndUpdates
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -49,17 +44,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.earlysleep.app.alarm.SleepAlarmScheduler
-import com.earlysleep.app.data.calculateStreak
 import com.earlysleep.app.ui.components.SleepCard
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -77,14 +68,11 @@ private val SleepTips = listOf(
 @Composable
 fun HomeScreen(
     remindersEnabled: Boolean,
-    checkIns: Set<LocalDate>,
     onToggleReminder: (Boolean) -> Unit,
-    onCheckIn: () -> Unit,
 ) {
-    val context = LocalContext.current
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
     val scheme = MaterialTheme.colorScheme
     val darkTheme = isSystemInDarkTheme()
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
             now = LocalDateTime.now()
@@ -93,8 +81,6 @@ fun HomeScreen(
     }
 
     val today = now.toLocalDate()
-    val checkedInToday = checkIns.contains(today)
-    val streak = calculateStreak(checkIns, today)
 
     val bedtime = today.atTime(SleepAlarmScheduler.BEDTIME_HOUR, SleepAlarmScheduler.BEDTIME_MINUTE)
     val overdue = !now.isBefore(bedtime)
@@ -250,53 +236,33 @@ fun HomeScreen(
 
         Spacer(Modifier.height(18.dp))
 
-        Button(
-            onClick = {
-                if (!checkedInToday) {
-                    onCheckIn()
-                    Toast.makeText(context, "打卡成功，晚安好梦", Toast.LENGTH_SHORT).show()
+        SleepCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = null,
+                    tint = scheme.secondary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "23:00 全屏提醒",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = scheme.onBackground
+                    )
+                    Text(
+                        text = "开启后无需保持 App 打开；安装后启动一次即可注册闹钟。",
+                        fontSize = 12.sp,
+                        color = scheme.onSurfaceVariant,
+                        lineHeight = 18.sp
+                    )
                 }
-            },
-            enabled = !checkedInToday,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = scheme.secondary,
-                contentColor = scheme.onSecondary,
-                disabledContainerColor = scheme.surfaceVariant,
-                disabledContentColor = scheme.onSurfaceVariant
-            )
-        ) {
-            Icon(
-                imageVector = if (checkedInToday) Icons.Rounded.CheckCircle else Icons.Rounded.Bedtime,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = if (checkedInToday) "今晚已打卡" else "今晚已入睡",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            }
         }
 
-        Spacer(Modifier.height(10.dp))
-
-        Text(
-            text = when {
-                checkedInToday -> "连续早睡 $streak 天，继续保持"
-                streak > 0 -> "已连续早睡 $streak 天，今晚别断签"
-                else -> "从今晚开始，养成 23:00 入睡的习惯"
-            },
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            fontSize = 12.sp,
-            color = scheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
 
         SleepCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

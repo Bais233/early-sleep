@@ -25,7 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -42,15 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.earlysleep.app.alarm.SleepAlarmScheduler
-import com.earlysleep.app.data.SleepPrefs
 import com.earlysleep.app.service.ReminderService
 import com.earlysleep.app.ui.components.NightBackground
 import com.earlysleep.app.ui.theme.EarlySleepTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * 23:00 高强度提醒全屏页：亮屏、覆盖锁屏、显示「已入睡 / 再等 10 分钟」。
@@ -89,19 +84,10 @@ class ReminderActivity : ComponentActivity() {
         setContent {
             EarlySleepTheme {
                 ReminderScreen(
-                    onCheckIn = ::checkIn,
+                    onAcknowledge = ::stopAndFinish,
                     onSnooze = ::snooze
                 )
             }
-        }
-    }
-
-    private fun checkIn() {
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                SleepPrefs(applicationContext).checkIn()
-            }
-            stopAndFinish()
         }
     }
 
@@ -123,7 +109,7 @@ class ReminderActivity : ComponentActivity() {
 
 @Composable
 private fun ReminderScreen(
-    onCheckIn: () -> Unit,
+    onAcknowledge: () -> Unit,
     onSnooze: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -175,7 +161,7 @@ private fun ReminderScreen(
             )
             Spacer(Modifier.height(40.dp))
             Button(
-                onClick = onCheckIn,
+                onClick = onAcknowledge,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -186,12 +172,12 @@ private fun ReminderScreen(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
+                    imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.size(8.dp))
-                Text(text = "我已入睡", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(text = "知道了，去睡", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(

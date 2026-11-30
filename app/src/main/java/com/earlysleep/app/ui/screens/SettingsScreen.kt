@@ -30,13 +30,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +45,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,11 +69,9 @@ import java.time.LocalDate
 fun SettingsScreen(
     remindersEnabled: Boolean,
     guardEnabled: Boolean,
-    checkInCount: Int,
     onToggleReminder: (Boolean) -> Unit,
     onToggleGuard: (Boolean) -> Unit,
     onTestReminder: () -> Unit,
-    onClearCheckIns: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -90,7 +85,6 @@ fun SettingsScreen(
         val powerManager = context.getSystemService(PowerManager::class.java)
         powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
     }
-    var showClearDialog by remember { mutableStateOf(false) }
 
     val nextTrigger = SleepAlarmScheduler.nextTrigger()
     val nextDayLabel = if (nextTrigger.toLocalDate() == LocalDate.now()) "今天" else "明天"
@@ -249,28 +243,6 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(18.dp))
 
-        SectionLabel("数据")
-        SleepCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-            SettingRow(
-                icon = Icons.Rounded.DeleteOutline,
-                title = "清空打卡记录",
-                subtitle = "共 $checkInCount 条记录"
-            ) {
-                TextButton(
-                    onClick = { showClearDialog = true },
-                    enabled = checkInCount > 0
-                ) {
-                    Text(
-                        text = "清空",
-                        fontSize = 12.sp,
-                        color = if (checkInCount > 0) scheme.tertiary else scheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-
         SectionLabel("关于")
         SleepCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
             SettingRow(
@@ -296,30 +268,6 @@ fun SettingsScreen(
             fontSize = 12.sp,
             color = scheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-    }
-
-    if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            containerColor = scheme.surfaceVariant,
-            title = { Text(text = "清空打卡记录？", color = scheme.onBackground) },
-            text = { Text(text = "所有早睡打卡记录将被删除，且无法恢复。", color = scheme.onSurfaceVariant) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onClearCheckIns()
-                        showClearDialog = false
-                    }
-                ) {
-                    Text(text = "清空", color = scheme.tertiary)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearDialog = false }) {
-                    Text(text = "取消", color = scheme.onSurfaceVariant)
-                }
-            }
         )
     }
 }

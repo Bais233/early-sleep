@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +38,6 @@ import androidx.navigation.compose.rememberNavController
 import com.earlysleep.app.ui.components.NightBackground
 import com.earlysleep.app.ui.screens.AboutScreen
 import com.earlysleep.app.ui.screens.HomeScreen
-import com.earlysleep.app.ui.screens.RecordsScreen
 import com.earlysleep.app.ui.screens.SettingsScreen
 
 private const val ABOUT_ROUTE = "about"
@@ -50,7 +48,6 @@ enum class AppDestination(
     val icon: ImageVector
 ) {
     Home("home", "今晚", Icons.Rounded.Bedtime),
-    Records("records", "记录", Icons.Rounded.Insights),
     Settings("settings", "设置", Icons.Rounded.Settings)
 }
 
@@ -59,7 +56,6 @@ fun EarlySleepRoot(viewModel: SleepViewModel) {
     val context = LocalContext.current
     val remindersEnabled by viewModel.remindersEnabled.collectAsStateWithLifecycle()
     val guardEnabled by viewModel.guardEnabled.collectAsStateWithLifecycle()
-    val checkIns by viewModel.checkInDates.collectAsStateWithLifecycle()
     val scheme = MaterialTheme.colorScheme
 
     val navController = rememberNavController()
@@ -135,23 +131,16 @@ fun EarlySleepRoot(viewModel: SleepViewModel) {
                 composable(AppDestination.Home.route) {
                     HomeScreen(
                         remindersEnabled = remindersEnabled,
-                        checkIns = checkIns,
-                        onToggleReminder = viewModel::setRemindersEnabled,
-                        onCheckIn = viewModel::checkInTonight
+                        onToggleReminder = viewModel::setRemindersEnabled
                     )
-                }
-                composable(AppDestination.Records.route) {
-                    RecordsScreen(checkIns = checkIns)
                 }
                 composable(AppDestination.Settings.route) {
                     SettingsScreen(
                         remindersEnabled = remindersEnabled,
                         guardEnabled = guardEnabled,
-                        checkInCount = checkIns.size,
                         onToggleReminder = viewModel::setRemindersEnabled,
                         onToggleGuard = viewModel::setGuardEnabled,
                         onTestReminder = viewModel::testReminder,
-                        onClearCheckIns = viewModel::clearCheckIns,
                         onOpenAbout = { navController.navigate(ABOUT_ROUTE) }
                     )
                 }

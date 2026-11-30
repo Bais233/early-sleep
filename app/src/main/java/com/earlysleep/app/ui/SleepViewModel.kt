@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.earlysleep.app.alarm.SleepAlarmScheduler
 import com.earlysleep.app.data.SleepPrefs
 import com.earlysleep.app.service.SleepGuardService
-import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -26,12 +25,6 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = true
-    )
-
-    val checkInDates = prefs.checkInDates.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptySet()
     )
 
     init {
@@ -69,17 +62,5 @@ class SleepViewModel(application: Application) : AndroidViewModel(application) {
 
     fun testReminder() {
         SleepAlarmScheduler.scheduleTest(getApplication())
-    }
-
-    fun checkInTonight() {
-        viewModelScope.launch {
-            prefs.checkIn(LocalDate.now())
-        }
-    }
-
-    fun clearCheckIns() {
-        viewModelScope.launch {
-            prefs.clearCheckIns()
-        }
     }
 }

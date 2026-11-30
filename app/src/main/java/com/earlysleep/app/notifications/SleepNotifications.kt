@@ -72,11 +72,11 @@ object SleepNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val checkInIntent = PendingIntent.getBroadcast(
+        val acknowledgeIntent = PendingIntent.getBroadcast(
             context,
             2,
             Intent(context, SleepReminderReceiver::class.java)
-                .setAction(SleepReminderReceiver.ACTION_CHECK_IN),
+                .setAction(SleepReminderReceiver.ACTION_ACKNOWLEDGE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -106,8 +106,8 @@ object SleepNotifications {
             .setFullScreenIntent(fullScreenIntent, true)
             .addAction(
                 R.drawable.ic_check,
-                context.getString(R.string.action_check_in),
-                checkInIntent
+                context.getString(R.string.action_acknowledge),
+                acknowledgeIntent
             )
             .addAction(
                 R.drawable.ic_snooze,

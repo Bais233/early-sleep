@@ -322,7 +322,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = scheme.outline.copy(alpha = 0.25f)
             )
             Text(
-                text = "检查更新时会访问 GitHub 公开 API，不收集、不上传任何个人数据。打卡与设置只保存在本机。",
+                text = "检查更新时会访问 GitHub 公开 API，不收集、不上传任何个人数据。设置只保存在本机。",
                 fontSize = 12.sp,
                 color = scheme.onSurfaceVariant,
                 lineHeight = 19.sp
