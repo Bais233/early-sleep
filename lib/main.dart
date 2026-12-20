@@ -82,6 +82,7 @@ class _SleepHomeState extends State<SleepHome> {
                 const Text('每日睡眠提醒', style: TextStyle(fontSize: 15, color: Color(0xFFE4E6F4))),
                 const SizedBox(height: 26),
                 prism.Card(
+                  inert: true,
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
@@ -89,14 +90,14 @@ class _SleepHomeState extends State<SleepHome> {
                       children: [
                         Text(enabled ? '提醒已启用' : '提醒已关闭', style: const TextStyle(fontSize: 21)),
                         const SizedBox(height: 8),
-                        prism.Button(
+                        prism.TonalButton(
                           onPressed: () => _invoke(enabled ? 'disableReminder' : 'enableReminder'),
-                          child: Text(enabled ? '关闭提醒' : '开启提醒'),
+                          label: enabled ? '关闭提醒' : '开启提醒',
                         ),
                         const SizedBox(height: 12),
-                        prism.Button(
+                        prism.TonalButton(
                           onPressed: () => _invoke('testReminder'),
-                          child: const Text('5 秒后测试提醒'),
+                          label: '5 秒后测试提醒',
                         ),
                       ],
                     ),
@@ -104,6 +105,7 @@ class _SleepHomeState extends State<SleepHome> {
                 ),
                 const SizedBox(height: 16),
                 prism.Card(
+                  inert: true,
                   child: Padding(
                     padding: const EdgeInsets.all(18),
                     child: Column(
@@ -115,7 +117,7 @@ class _SleepHomeState extends State<SleepHome> {
                         const SizedBox(height: 8),
                         Text('下次闹钟：${_status['nextTrigger'] ?? '未知'}'),
                         const SizedBox(height: 12),
-                        prism.Button(onPressed: _refresh, child: const Text('刷新状态')),
+                        prism.TonalButton(onPressed: _refresh, label: '刷新状态'),
                       ],
                     ),
                   ),
