@@ -25,7 +25,7 @@ object SleepAlarmScheduler {
     fun scheduleDaily(context: Context) {
         scheduleAlarmClock(
             context = context,
-            triggerAtMillis = nextTrigger().toInstant().toEpochMilli(),
+            triggerAtMillis = nextTrigger(context).toInstant().toEpochMilli(),
             operation = dailyPendingIntent(context)
         )
     }
@@ -38,23 +38,8 @@ object SleepAlarmScheduler {
         )
     }
 
-    /** 用于「测试提醒」，5 秒后触发，不改变每日 23:00 的闹钟。 */
-    fun scheduleTest(context: Context, delaySeconds: Long = 5L) {
-        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val triggerAt = System.currentTimeMillis() + delaySeconds * 1_000L
-        if (canScheduleExact(alarmManager)) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAt,
-                testPendingIntent(context)
-            )
-        } else {
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAt,
-                testPendingIntent(context)
-            )
-        }
+    fun scheduleTest(context: Context, delaySeconds: Long = 15L) {
+        scheduleAlarmClock(context, System.currentTimeMillis() + delaySeconds * 1000L, testPendingIntent(context))
     }
 
     fun cancel(context: Context) {
@@ -64,14 +49,20 @@ object SleepAlarmScheduler {
         alarmManager.cancel(testPendingIntent(context))
     }
 
-    /**
-     * 距离当前最近的一次 23:00（今天还没到就是今天，否则是明天）。
-     */
-    fun nextTrigger(): ZonedDateTime {
+    fun minutes(context: Context): Int =
+        context.getSharedPreferences("clock", 0).getInt("minutes", 23 * 60)
+
+    fun label(context: Context): String {
+        val m = minutes(context)
+        return java.lang.String.format(java.util.Locale.ROOT, "%02d:%02d", m/60, m%60)
+    }
+
+    fun nextTrigger(context: Context? = null): ZonedDateTime {
+        val m = context?.let { minutes(it) } ?: 23 * 60
         val now = ZonedDateTime.now()
         var target = now
-            .withHour(BEDTIME_HOUR)
-            .withMinute(BEDTIME_MINUTE)
+            .withHour(m/60)
+            .withMinute(m%60)
             .withSecond(0)
             .withNano(0)
         if (!target.isAfter(now)) target = target.plusDays(1)

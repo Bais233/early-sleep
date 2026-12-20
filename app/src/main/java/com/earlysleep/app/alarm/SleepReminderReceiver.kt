@@ -15,6 +15,12 @@ class SleepReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
+        // Keep the CPU awake while DataStore opens and the foreground service starts.
+        if (intent.action in listOf(ACTION_TEST, ACTION_DAILY_REMINDER, ACTION_SNOOZE_FIRED)) {
+            appContext.getSystemService(android.os.PowerManager::class.java)
+                ?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "EarlySleep:Delivery")
+                ?.acquire(10_000L)
+        }
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -31,7 +37,7 @@ class SleepReminderReceiver : BroadcastReceiver() {
                         SleepAlarmScheduler.scheduleSnooze(appContext)
                     }
 
-                    ACTION_TEST -> {
+                    ACTION_TEST, ACTION_SNOOZE_FIRED -> {
                         ReminderService.show(appContext)
                     }
 

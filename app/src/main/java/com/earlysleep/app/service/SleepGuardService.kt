@@ -60,7 +60,7 @@ class SleepGuardService : Service() {
                     context,
                     Intent(context, SleepGuardService::class.java)
                 )
-            }
+            }.onFailure { android.util.Log.w("EarlySleep", "Guard start failed", it) }
         }
 
         fun stop(context: Context) {
