@@ -1,0 +1,51 @@
+name: Publish local Preview 2 APK
+on:
+  push:
+    branches: [publish/prism-preview-2]
+    paths: [.github/workflows/publish-local-preview.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify locally built APK and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: fe72216b2e89bb85c9945a714be0820d44dc48b9
+          TAG: v2.0.0-preview.2
+          APK: EarlySleep-2.0.0-preview.2.apk
+          EXPECTED: c971331956206265ba81ebbf5b554cac273fa5a8be0d1e06b369306bf38dc014
+        run: |
+          set -euo pipefail
+          for blob in 0ab28d7ce11e8caae2ad5c293cbbf68d4ffe069f c231b79a8b76a6901a4acfa6682d5300cc46238d 2d144e5a1db70e86d2ecb05a091c5da0374a1302 3740f72ed94290ae30bd836c1d3390a63c4d735c ec3f2a54a6719260e652655687805f6acea5e446 44711ca01724904f7acde6b2a02a471033043b84 d0aeeb03111013bb464e834306dd6e4984871e15 a1c776d482a7aba23153142e0420cde92cce0887 adf33536aa9b8a3cc392b550feb07e6ea74d519b 6a3f8d2755c74f4a36fdc6f8881a4aed4559290c 47621e4876598258d4e2df9840007ee6b469b484; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/git/blobs/$blob" >> local.xz
+          done
+          xz -dc local.xz > "$APK"
+          echo "$EXPECTED  $APK" | sha256sum -c -
+          cat > notes.md <<'NOTES'
+          ## 早点睡 · 后台响铃测试版
+
+          下载下方 **EarlySleep-2.0.0-preview.2.apk**。支持 Android 9 及以上的 ARM 32 位、ARM 64 位和 x86_64 设备。
+
+          **从 Preview 1 升级**　这次使用本地测试签名，无法覆盖上个测试包。请记下提醒时间，卸载旧的「早点睡 · 测试」再安装。1.x 正式版可保留，留意两个版本不要重复提醒。
+
+          ### 更新内容
+
+          - 月夜湖畔首页，点时间修改提醒。可试听「星光」和「木琴」，振动单独开关。
+          - 闹钟使用 Android 闹钟音量和本地铃声，无需联网。遇到播放问题会尝试备用音源或备用通知。
+          - 到点后在后台播放，不主动弹出全屏页。通知栏可以停止响铃或推迟 10 分钟。
+          - 后台设置显示守护服务状态、闹钟音量、通知、电池优化和最近一次触发结果。
+
+          ### 试一试
+
+          点「去后台测试」后应用会自动回到桌面。保持屏幕亮着，也可以打开其他应用。约 15 秒后应响铃，测试最多持续 20 秒。系统强行停止后请重新打开应用。请在自己的手机上确认闹钟音量、勿扰模式和厂商后台限制。
+
+          APK 在本地编译和签名，发布任务仅校验并上传。使用 [Prism UI](https://github.com/chen08209/prism_ui) 0.2.0。
+
+          SHA-256 c971331956206265ba81ebbf5b554cac273fa5a8be0d1e06b369306bf38dc014
+          NOTES
+          gh release create "$TAG" "$APK" --target "$TARGET" --prerelease --latest=false --title 'v2.0.0-preview.2 · 早点睡 · 后台响铃' --notes-file notes.md
+          gh release view "$TAG" --json url,assets,isPrerelease
