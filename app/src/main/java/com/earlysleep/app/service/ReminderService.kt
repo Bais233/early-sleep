@@ -88,7 +88,7 @@ class ReminderService : Service() {
 
     private fun startSound() {
         if (mediaPlayer != null) return
-        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             ?: return
         runCatching {
@@ -179,6 +179,13 @@ class ReminderService : Service() {
                     context,
                     Intent(context, ReminderService::class.java).setAction(ACTION_START)
                 )
+            }.onFailure {
+                android.util.Log.w("EarlySleep", "Using notification fallback", it)
+                runCatching {
+                    context.getSystemService(android.app.NotificationManager::class.java)?.notify(
+                        SleepNotifications.REMINDER_NOTIFICATION_ID,
+                        SleepNotifications.buildReminderNotification(context))
+                }
             }
         }
 

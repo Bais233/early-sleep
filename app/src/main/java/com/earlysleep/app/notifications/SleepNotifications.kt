@@ -102,7 +102,7 @@ object SleepNotifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setContentIntent(contentIntent)
+            .setContentIntent(fullScreenIntent)
             .setFullScreenIntent(fullScreenIntent, true)
             .addAction(
                 R.drawable.ic_check,
@@ -130,7 +130,7 @@ object SleepNotifications {
         return NotificationCompat.Builder(context, CHANNEL_GUARD)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("早睡守护中")
-            .setContentText("每天 23:00 提醒 · 后台守护已开启")
+            .setContentText("每天 ${com.earlysleep.app.alarm.SleepAlarmScheduler.label(context)} 提醒 · 后台守护已开启")
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setShowWhen(false)

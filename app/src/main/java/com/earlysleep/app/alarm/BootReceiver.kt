@@ -24,7 +24,7 @@ class BootReceiver : BroadcastReceiver() {
                 if (prefs.remindersEnabled.first()) {
                     SleepAlarmScheduler.scheduleDaily(appContext)
                 }
-                if (prefs.guardEnabled.first()) {
+                if (prefs.remindersEnabled.first() && prefs.guardEnabled.first()) {
                     SleepGuardService.start(appContext)
                 }
             } finally {
