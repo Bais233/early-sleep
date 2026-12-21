@@ -1,0 +1,42 @@
+name: Publish Prism preview 1
+on:
+  push:
+    branches: [publish/prism-preview-1]
+    paths: [.github/workflows/publish-prism-preview.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify original APK and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: 51fd8a2ecb7383c1f3ae716e37032914efbdd1b1
+          TAG: v2.0.0-preview.1
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/actions/runs/50691639513" --jq '.head_sha + ":" + .conclusion')" = "$TARGET:success"
+          gh run download 50691639513 --name EarlySleep-Prism-Android9 --dir package
+          apk=package/EarlySleep-Prism-Android9.apk
+          echo "89503f74eb3a42c591a0df99bfd0fce7044b8fe2f4d34fb175b771a7c2278062  $apk" | sha256sum -c -
+          cat > notes.md <<'NOTES'
+          ## 早点睡 · Android 9 测试版
+
+          下载下方 **EarlySleep-Prism-Android9.apk**，支持 Android 9 及以上的 32 位和 64 位 ARM 设备。测试版使用独立包名和测试签名，可与正式版共存。两个版本的提醒设置相互独立。
+
+          - 采用 [Prism UI](https://github.com/chen08209/prism_ui) 的新首页，轻触时间即可修改每日提醒。
+          - 支持后台守护、锁屏响铃和振动，以及推迟 10 分钟。
+          - 点击「锁屏测试」后立即锁屏，等待 15 秒，检查是否亮屏、响铃和振动。
+
+          已通过构建、签名和架构检查，尚未完成真机验证。不同厂商的后台限制可能影响提醒。测试签名可能随构建变化，后续测试版可能需要卸载重装。
+
+          [构建记录](https://github.com/Bais233/early-sleep/actions/runs/50691639513)
+
+          SHA-256 `89503f74eb3a42c591a0df99bfd0fce7044b8fe2f4d34fb175b771a7c2278062`
+          NOTES
+          gh release create "$TAG" "$apk" --target "$TARGET" --prerelease --latest=false --title 'v2.0.0-preview.1 · 早点睡 · Prism UI 测试版' --notes-file notes.md
+          gh release view "$TAG" --json url,assets,isPrerelease
