@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">早点睡</string>
     <string name="notification_channel_name">入睡提醒</string>
-    <string name="notification_channel_description">每天 提醒你放下手机，准时入睡</string>
+    <string name="notification_channel_description">每天提醒你放下手机，准时入睡</string>
     <string name="notification_title">该睡觉啦</string>
     <string name="notification_body">让眼睛休息一下，明天见。</string>
-    <string name="action_acknowledge">知道了</string>
+    <string name="action_acknowledge">停止响铃</string>
     <string name="action_snooze">再等 10 分钟</string>
 </resources>

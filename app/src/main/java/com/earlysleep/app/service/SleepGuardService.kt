@@ -35,9 +35,10 @@ class SleepGuardService : Service() {
             SleepNotifications.GUARD_NOTIFICATION_ID,
             SleepNotifications.buildGuardNotification(this)
         )
+        running = true
         scope.launch {
             val prefs = SleepPrefs(applicationContext)
-            if (!prefs.guardEnabled.first()) {
+            if (!prefs.guardEnabled.first() || !prefs.remindersEnabled.first()) {
                 stopSelf()
                 return@launch
             }
@@ -49,11 +50,15 @@ class SleepGuardService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         scope.cancel()
         super.onDestroy()
     }
 
     companion object {
+        @Volatile var running = false
+            private set
+
         fun start(context: Context) {
             runCatching {
                 ContextCompat.startForegroundService(

@@ -39,14 +39,21 @@ object SleepAlarmScheduler {
     }
 
     fun scheduleTest(context: Context, delaySeconds: Long = 15L) {
-        scheduleAlarmClock(context, System.currentTimeMillis() + delaySeconds * 1000L, testPendingIntent(context))
+        val target = System.currentTimeMillis() + delaySeconds * 1000L
+        scheduleAlarmClock(context, target, testPendingIntent(context))
+        context.getSharedPreferences("clock", 0).edit().putLong("testAt", target).apply()
+    }
+
+    fun cancelTest(context: Context) {
+        context.getSystemService(AlarmManager::class.java)?.cancel(testPendingIntent(context))
+        context.getSharedPreferences("clock", 0).edit().remove("testAt").apply()
     }
 
     fun cancel(context: Context) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         alarmManager.cancel(dailyPendingIntent(context))
         alarmManager.cancel(snoozePendingIntent(context))
-        alarmManager.cancel(testPendingIntent(context))
+        cancelTest(context)
     }
 
     fun minutes(context: Context): Int =
@@ -100,7 +107,7 @@ object SleepAlarmScheduler {
         }
     }
 
-    private fun canScheduleExact(alarmManager: AlarmManager): Boolean =
+    fun canScheduleExact(alarmManager: AlarmManager): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
     private fun dailyPendingIntent(context: Context): PendingIntent =

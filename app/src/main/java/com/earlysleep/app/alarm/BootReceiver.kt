@@ -20,6 +20,9 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                    appContext.getSharedPreferences("clock", 0).edit().remove("testAt").apply()
+                }
                 val prefs = SleepPrefs(appContext)
                 if (prefs.remindersEnabled.first()) {
                     SleepAlarmScheduler.scheduleDaily(appContext)

@@ -37,11 +37,13 @@ class SleepReminderReceiver : BroadcastReceiver() {
                         SleepAlarmScheduler.scheduleSnooze(appContext)
                     }
 
-                    ACTION_TEST, ACTION_SNOOZE_FIRED -> {
+                    ACTION_TEST -> ReminderService.show(appContext, test = true)
+
+                    ACTION_SNOOZE_FIRED -> {
                         ReminderService.show(appContext)
                     }
 
-                    else -> {
+                    ACTION_DAILY_REMINDER -> {
                         val enabled = prefs.remindersEnabled.first()
                         if (enabled) {
                             ReminderService.show(appContext)

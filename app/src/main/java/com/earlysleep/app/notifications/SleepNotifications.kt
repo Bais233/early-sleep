@@ -7,17 +7,20 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.os.Build
+import android.net.Uri
+import com.earlysleep.app.service.AlarmSound
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.earlysleep.app.MainActivity
 import com.earlysleep.app.R
 import com.earlysleep.app.alarm.SleepReminderReceiver
-import com.earlysleep.app.ui.ReminderActivity
+
 
 object SleepNotifications {
 
     const val REMINDER_NOTIFICATION_ID = 2300
+    private const val BACKUP_ID = 2302
+    private const val CHANNEL_BACKUP = "sleep_backup_v2"
     const val GUARD_NOTIFICATION_ID = 2301
 
     private const val CHANNEL_REMINDER = "bedtime_reminder"
@@ -50,23 +53,27 @@ object SleepNotifications {
             setShowBadge(false)
         }
 
-        manager.createNotificationChannels(listOf(reminderChannel, guardChannel))
+        val backup = NotificationChannel(CHANNEL_BACKUP, "备用响铃", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "提醒服务无法运行或播放时，由系统播放一次铃声"
+            setSound(Uri.parse("android.resource://${context.packageName}/raw/starlight"), AlarmSound.attributes)
+            enableVibration(false)
+        }
+        manager.createNotificationChannels(listOf(reminderChannel, guardChannel, backup))
     }
 
-    fun buildReminderNotification(context: Context): Notification {
+    fun backup(context: Context, test: Boolean): Boolean = runCatching {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (!manager.areNotificationsEnabled() ||
+            manager.getNotificationChannel(CHANNEL_BACKUP)?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        manager.notify(BACKUP_ID, buildReminderNotification(context, test, true))
+        true
+    }.getOrDefault(false)
+
+    fun buildReminderNotification(context: Context, test: Boolean = false, backup: Boolean = false): Notification {
         val contentIntent = PendingIntent.getActivity(
             context,
             1,
             Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val fullScreenIntent = PendingIntent.getActivity(
-            context,
-            4,
-            Intent(context, ReminderActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -88,22 +95,27 @@ object SleepNotifications {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        return NotificationCompat.Builder(context, CHANNEL_REMINDER)
+        val body = when {
+            backup -> "提醒服务未能正常播放，已尝试使用备用通知。"
+            test -> "测试将在 20 秒内自动停止。"
+            else -> context.getString(R.string.notification_body)
+        }
+        return NotificationCompat.Builder(context, if (backup) CHANNEL_BACKUP else CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(Color.parseColor("#7EE3C4"))
-            .setContentTitle(context.getString(R.string.notification_title))
-            .setContentText(context.getString(R.string.notification_body))
+            .setContentTitle(if (test) "后台测试 · 已触发" else context.getString(R.string.notification_title))
+            .setContentText(body)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(context.getString(R.string.notification_body))
+                    .bigText(body)
             )
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setContentIntent(fullScreenIntent)
-            .setFullScreenIntent(fullScreenIntent, true)
+            .setOngoing(!backup)
+            .setAutoCancel(backup)
+            .setTimeoutAfter(if (test) 21_000L else 181_000L)
+            .setContentIntent(contentIntent)
             .addAction(
                 R.drawable.ic_check,
                 context.getString(R.string.action_acknowledge),
@@ -140,6 +152,7 @@ object SleepNotifications {
 
     fun cancelReminder(context: Context) {
         NotificationManagerCompat.from(context).cancel(REMINDER_NOTIFICATION_ID)
+        NotificationManagerCompat.from(context).cancel(BACKUP_ID)
     }
 
     /**
